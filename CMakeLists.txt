@@ -97,6 +97,9 @@ add_executable(life_game
     life/ui/gui_window.hpp
     life/ui/main_window.cpp
     life/ui/main_window.hpp
+
+    life/render/life_board_texture.cpp
+    life/render/life_board_texture.hpp
 )
 
 target_include_directories(life_game
