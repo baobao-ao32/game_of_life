@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cmath>
 #include <cinttypes>
 #include <algorithm>
 
@@ -215,82 +216,81 @@ namespace life
 
     void main_window::draw_board()
     {
-        const std::size_t columns = simulation_.width();
-        const std::size_t rows = simulation_.height();
-        if (columns == 0 || rows == 0) return;
+        board_texture_.synchronize(simulation_);
 
         const ImVec2 available = ImGui::GetContentRegionAvail();
 
-        const float cell_width = available.x / static_cast<float>(columns);
-        const float cell_height = available.y / static_cast<float>(rows);
-        const float cell_size = std::max(1.0F, std::min(cell_width, cell_height));
+        if (available.x <= 0.0F || available.y <= 0.0F) return;
 
-        const ImVec2 board_size {
-            cell_size * static_cast<float>(columns),
-            cell_size * static_cast<float>(rows)
+        const float board_width = static_cast<float>(simulation_.width());
+        const float board_height = static_cast<float>(simulation_.height());
+        const float scale = std::min(
+            available.x / board_width,
+            available.y / board_height
+        );
+        const ImVec2 image_size {
+            board_width * scale,
+            board_height * scale
         };
+
 
         // 盤面を利用可能領域の中央に置く
         const ImVec2 cursor = ImGui::GetCursorPos();
 
         ImGui::SetCursorPos(
             ImVec2 {
-                cursor.x + std::max(0.0F, (available.x - board_size.x) / 2.0F),
-                cursor.y + std::max(0.0F, (available.y - board_size.y) / 2.0F)
+                cursor.x + (available.x - image_size.x) * 0.5F,
+                cursor.y + (available.y - image_size.y) * 0.5F,
             }
         );
 
-        const ImVec2 origin = ImGui::GetCursorScreenPos();
+        const ImTextureRef texture_reference {
+            static_cast<ImTextureID>(board_texture_.id())
+        };
+        ImGui::Image(texture_reference, image_size);
 
-        ImGui::InvisibleButton(
-            "##LifeBoard",
-            board_size,
-            ImGuiButtonFlags_MouseButtonLeft |
-            ImGuiButtonFlags_MouseButtonRight
-        );
-
-        ImDrawList* draw_list = ImGui::GetWindowDrawList();
-
-        constexpr ImU32 alive_color = IM_COL32(235, 235, 235, 255);
-        constexpr ImU32 dead_color = IM_COL32(25, 25, 25, 255);
-        constexpr ImU32 grid_color = IM_COL32(65, 65, 65, 255);
-
-        // 盤面描画
-        for (std::size_t y = 0; y < rows; ++y) {
-            for (std::size_t x = 0; x < columns; ++x) {
-                const ImVec2 minimum{
-                    origin.x + static_cast<float>(x) * cell_size,
-                    origin.y + static_cast<float>(y) * cell_size
-                };
-                const ImVec2 maximum{
-                    minimum.x + cell_size,
-                    minimum.y + cell_size
-                };
-
-                draw_list->AddRectFilled(
-                    minimum, maximum,
-                    simulation_.is_alive(x, y) ? alive_color : dead_color
-                );
-
-                if (state_.show_grid && cell_size >= 3.0F) {
-                    draw_list->AddRect(minimum, maximum, grid_color);
-                }
-            }
-        }
+        const ImVec2 image_min = ImGui::GetItemRectMin();
+        const ImVec2 image_max = ImGui::GetItemRectMax();
 
         // セルクリック時の処理
         if (ImGui::IsItemHovered() &&
             ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
             const ImVec2 mouse = ImGui::GetMousePos();
 
-            const int x = static_cast<int>((mouse.x - origin.x) / cell_size);
-            const int y = static_cast<int>((mouse.y - origin.y) / cell_size);
+            const float normalized_x = (mouse.x - image_min.x) / (image_max.x - image_min.x);
+            const float normalized_y = (mouse.y - image_min.y) / (image_max.y - image_min.y);
 
-            if (x >= 0 && y >= 0 &&
-                x < static_cast<int>(columns) && y < static_cast<int>(rows)) {
-                simulation_.toggle_cell(
-                    static_cast<std::size_t>(x),
-                    static_cast<std::size_t>(y)
+            std::size_t x = static_cast<std::size_t>(normalized_x * board_width);
+            std::size_t y = static_cast<std::size_t>(normalized_y * board_height);
+
+            x = std::min(x, simulation_.width() - 1);
+            y = std::min(y, simulation_.height() - 1 );
+
+            simulation_.toggle_cell(x, y);
+        }
+
+        // グリッド描画（十分に拡大されているときのみ）
+        if (state_.show_grid && scale >= 4.0F) {
+            ImDrawList* draw_list = ImGui::GetWindowDrawList();
+            constexpr ImU32 grid_color = IM_COL32(80, 80, 80, 255);
+
+            for (std::size_t x = 0; x <= simulation_.width(); ++x) {
+                const float screen_x = image_min.x + static_cast<float>(x) * scale;
+
+                draw_list->AddLine(
+                    ImVec2 { screen_x, image_min.y },
+                    ImVec2 { screen_x, image_max.y },
+                    grid_color
+                );
+            }
+
+            for (std::size_t y = 0; y <= simulation_.height(); ++y) {
+                const float screen_y = image_min.y + static_cast<float>(y) * scale;
+
+                draw_list->AddLine(
+                    ImVec2 { image_min.x, screen_y },
+                    ImVec2 { image_max.x, screen_y },
+                    grid_color
                 );
             }
         }
