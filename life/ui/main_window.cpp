@@ -10,8 +10,19 @@ namespace life
     main_window::main_window(main_window_state& state, life_simulation& simu) :
         gui_window("life_main", false),
         state_(state),
-        simulation_(simu)
+        simulation_(simu),
+        board_texture_()
     {
+    }
+
+    bool main_window::initialize()
+    {
+        return board_texture_.initialize(simulation_.width(), simulation_.height());
+    }
+
+    void main_window::finalize() noexcept
+    {
+        board_texture_.finalize();
     }
 
     void main_window::draw()

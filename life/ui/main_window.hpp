@@ -5,6 +5,7 @@
 
 #include "ui/gui_window.hpp"
 #include "simulation/life_simulation.hpp"
+#include "render/life_board_texture.hpp"
 
 namespace life
 {
@@ -23,6 +24,9 @@ namespace life
     public:
         explicit main_window(main_window_state& state, life_simulation& simu);
 
+        bool initialize();
+        void finalize() noexcept;
+
         virtual void draw() override;
 
     private:
@@ -37,6 +41,8 @@ namespace life
     private:
         main_window_state& state_;
         life_simulation& simulation_;
+
+        life_board_texture board_texture_;
     };
 }
 
