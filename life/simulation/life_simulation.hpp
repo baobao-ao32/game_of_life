@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <vector>
+#include <span>
 
 namespace life
 {
@@ -29,6 +30,8 @@ namespace life
 
         void toggle_cell(std::size_t x, std::size_t y);
         bool is_alive(std::size_t x, std::size_t y) const;
+
+        void write_texture_pixels(std::span<std::uint8_t> destination) const;
         
         std::size_t width() const noexcept
         {
@@ -43,6 +46,11 @@ namespace life
         std::uint64_t generation() const noexcept
         {
             return generation_;
+        }
+
+        std::uint64_t revision() const noexcept
+        {
+            return revision_;
         }
 
     private:
@@ -61,6 +69,8 @@ namespace life
         std::vector<std::uint8_t> nextmap_;
 
         std::uint64_t generation_;
+
+        std::uint64_t revision_;
     };
 }
 

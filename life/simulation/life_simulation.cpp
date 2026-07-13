@@ -17,7 +17,8 @@ namespace life
         stride_(width + 2),
         curmap_((width + 2) * (height + 2), std::uint8_t{0}),
         nextmap_((width + 2) * (height + 2), std::uint8_t{0}),
-        generation_(1)
+        generation_(1),
+        revision_(0)
     {
         if (width == 0 || height == 0) {
             throw std::invalid_argument("Life simulation dimensions must be greater than zero");
@@ -40,6 +41,7 @@ namespace life
 
         std::swap(curmap_, nextmap_);
         generation_++;
+        revision_++;
     }
 
     void life_simulation::clear() noexcept
@@ -47,6 +49,7 @@ namespace life
         std::fill(curmap_.begin(), curmap_.end(), std::uint8_t{0});
         std::fill(nextmap_.begin(), nextmap_.end(), std::uint8_t{0});
         generation_ = 1;
+        revision_++;
     }
     
     void life_simulation::toggle_cell(std::size_t x, std::size_t y)
@@ -57,6 +60,8 @@ namespace life
 
         const auto cell_index = index(x + 1, y + 1);
         curmap_[cell_index] = static_cast<std::uint8_t>(curmap_[cell_index] == 0);
+    
+        revision_++;
     }
     
     bool life_simulation::is_alive(std::size_t x, std::size_t y) const
@@ -66,6 +71,25 @@ namespace life
         }
 
         return curmap_[index(x + 1, y + 1)] != 0;
+    }
+
+    void life_simulation::write_texture_pixels(std::span<std::uint8_t> destination) const
+    {
+        const std::size_t required_size = width_ * height_;
+
+        if (destination.size() < required_size) {
+            throw std::invalid_argument("Texture pixel buffer is too small");
+        }
+
+        for (std::size_t y = 0; y < height_; ++y) {
+            const std::size_t source_row = index(1, y + 1);
+            const std::size_t destination_row = y * width_;
+
+            for (std::size_t x = 0; x < width_; ++x) {
+                destination[destination_row + x] =
+                    curmap_[source_row + x] != 0 ? std::uint8_t{255} : std::uint8_t{0};
+            }
+        }
     }
 
     unsigned int life_simulation::count_neighbors(std::size_t index) const noexcept
