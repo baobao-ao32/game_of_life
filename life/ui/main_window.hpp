@@ -37,9 +37,6 @@ namespace life
     private:
         main_window_state& state_;
         life_simulation& simulation_;
-
-        bool automatic_running_ = false;
-        float steps_per_second_ = 10.0F;
     };
 }
 
