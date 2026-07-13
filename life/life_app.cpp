@@ -56,6 +56,11 @@ namespace life
             return false;
         }
 
+        if(!main_window_.initialize()) {
+            finalize();
+            return false;
+        }
+
         initialized_ = true;
         running_ = true;
 
@@ -67,6 +72,8 @@ namespace life
         if (!initialized_) return;
 
         running_ = false;
+
+        main_window_.finalize();
 
         ImGui_ImplOpenGL3_Shutdown();
         ImGui_ImplSDL2_Shutdown();
