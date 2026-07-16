@@ -11,7 +11,7 @@ namespace life
         initialized_(false),
         running_(false),
         native_window_(),
-        simulation_(50, 50),
+        simulation_(1000, 1000),
         main_window_state_(),
         main_window_(main_window_state_, simulation_)
     {
@@ -126,11 +126,14 @@ namespace life
 
                 switch (event.key.keysym.sym) {
                 case SDLK_SPACE:
-                    main_window_state_.simulation_running = !main_window_state_.simulation_running;
+                    if (!main_window_state_.simulation_controls_locked) {
+                        main_window_state_.simulation_running = !main_window_state_.simulation_running;
+                    }
                     break;
 
                 case SDLK_RETURN:
-                    if (!main_window_state_.simulation_running) {
+                    if (!main_window_state_.simulation_running &&
+                        !main_window_state_.simulation_controls_locked) {
                         main_window_state_.step_requested = true;
                     }
                     break;
