@@ -137,30 +137,31 @@ namespace life
         ImGui::PopStyleVar();
 
         if (visible) {
+            // Run / Pause button
             const char *run_label = state_.simulation_running ? "Pause##RunPause" : "Run##RunPause";
-
             if (ImGui::Button(run_label)) {
                 state_.simulation_running = !state_.simulation_running;
             }
 
             ImGui::SameLine();
 
+            // Step button
             ImGui::BeginDisabled(state_.simulation_running);
-
             if (ImGui::Button("Step")) {
                 state_.step_requested = true;
             }
-
             ImGui::EndDisabled();
 
             ImGui::SameLine();
 
+            // Clear button
             if (ImGui::Button("Clear")) {
                 simulation_.clear();
             }
 
             ImGui::SameLine();
 
+            // Random initialization button
             if (ImGui::Button("Randomize")) {
             //    simulation_.randomize();
             }
@@ -169,12 +170,10 @@ namespace life
             ImGui::Spacing();
             ImGui::SameLine();
 
+            // Speed adjustment slider
             ImGui::TextUnformatted("Speed");
-
             ImGui::SameLine();
-
             ImGui::SetNextItemWidth(160.0F);
-
             ImGui::SliderFloat(
                 "##StepsPerSecond",
                 &state_.steps_per_second,
@@ -187,6 +186,28 @@ namespace life
             ImGui::Spacing();
             ImGui::SameLine();
 
+            // Zoom slider
+            ImGui::TextUnformatted("Zoom");
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(120.0F);
+            ImGui::SliderInt(
+                "##BoardZoom",
+                &board_zoom_,
+                1,
+                32,
+                "%dx"
+            );
+
+            ImGui::SameLine();
+
+            if (ImGui::Button("1:1")) {
+                board_zoom_ = 1;
+            }
+
+            // Display generation
+            ImGui::SameLine();
+            ImGui::Spacing();
+            ImGui::SameLine();
             ImGui::Text("Generation: %" PRIu64, simulation_.generation());
         }
 
@@ -204,7 +225,7 @@ namespace life
             "##BoardArea",
             ImVec2{0.0F, 0.0F},
             ImGuiChildFlags_None,
-            ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse
+            ImGuiWindowFlags_HorizontalScrollbar
         );
 
         ImGui::PopStyleVar();
@@ -218,31 +239,30 @@ namespace life
     {
         board_texture_.synchronize(simulation_);
 
-        const ImVec2 available = ImGui::GetContentRegionAvail();
-
-        if (available.x <= 0.0F || available.y <= 0.0F) return;
-
-        const float board_width = static_cast<float>(simulation_.width());
-        const float board_height = static_cast<float>(simulation_.height());
-        const float scale = std::min(
-            available.x / board_width,
-            available.y / board_height
-        );
+        const float cell_pixels = static_cast<float>(board_zoom_);
         const ImVec2 image_size {
-            board_width * scale,
-            board_height * scale
+            static_cast<float>(simulation_.width()) * cell_pixels,
+            static_cast<float>(simulation_.height()) * cell_pixels
         };
 
+        const ImVec2 available = ImGui::GetContentRegionAvail();
+        if (available.x <= 0.0F || available.y <= 0.0F) return;
 
-        // 盤面を利用可能領域の中央に置く
-        const ImVec2 cursor = ImGui::GetCursorPos();
+        //
+        // 画像が表示領域より小さい場合だけ中央に置く
+        // 大きい場合は左上から描画
+        //
+        ImVec2 image_position = ImGui::GetCursorScreenPos();
+        if (image_size.x < available.x) {
+            image_position.x += (available.x - image_size.x) * 0.5F;
+        }
+        if (image_size.y < available.y) {
+            image_position.y += (available.y - image_size.y) * 0.5F;
+        }
 
-        ImGui::SetCursorPos(
-            ImVec2 {
-                cursor.x + (available.x - image_size.x) * 0.5F,
-                cursor.y + (available.y - image_size.y) * 0.5F,
-            }
-        );
+        image_position.x = std::floor(image_position.x);
+        image_position.y = std::floor(image_position.y);
+        ImGui::SetCursorScreenPos(image_position);
 
         const ImTextureRef texture_reference {
             static_cast<ImTextureID>(board_texture_.id())
@@ -257,42 +277,55 @@ namespace life
             ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
             const ImVec2 mouse = ImGui::GetMousePos();
 
-            const float normalized_x = (mouse.x - image_min.x) / (image_max.x - image_min.x);
-            const float normalized_y = (mouse.y - image_min.y) / (image_max.y - image_min.y);
+            const float local_x = mouse.x - image_min.x;
+            const float local_y = mouse.y - image_min.y;
 
-            std::size_t x = static_cast<std::size_t>(normalized_x * board_width);
-            std::size_t y = static_cast<std::size_t>(normalized_y * board_height);
-
-            x = std::min(x, simulation_.width() - 1);
-            y = std::min(y, simulation_.height() - 1 );
+            std::size_t x = std::min(
+                static_cast<std::size_t>(local_x / cell_pixels),
+                simulation_.width() - 1
+            );
+            std::size_t y = std::min(
+                static_cast<std::size_t>(local_y / cell_pixels),
+                simulation_.height() - 1
+            );
 
             simulation_.toggle_cell(x, y);
         }
 
-        // グリッド描画（十分に拡大されているときのみ）
-        if (state_.show_grid && scale >= 4.0F) {
-            ImDrawList* draw_list = ImGui::GetWindowDrawList();
-            constexpr ImU32 grid_color = IM_COL32(80, 80, 80, 255);
+        draw_board_grid(image_min, image_max, cell_pixels);
 
-            for (std::size_t x = 0; x <= simulation_.width(); ++x) {
-                const float screen_x = image_min.x + static_cast<float>(x) * scale;
+    }
 
-                draw_list->AddLine(
-                    ImVec2 { screen_x, image_min.y },
-                    ImVec2 { screen_x, image_max.y },
-                    grid_color
-                );
-            }
+    void main_window::draw_board_grid(
+        const ImVec2& image_min,
+        const ImVec2& image_max,
+        float cell_pixels)
+    {
+        if(!state_.show_grid) return;
 
-            for (std::size_t y = 0; y <= simulation_.height(); ++y) {
-                const float screen_y = image_min.y + static_cast<float>(y) * scale;
+        if(cell_pixels < 4.0F) return;  // セルサイズが小さすぎる場合は表示しない
 
-                draw_list->AddLine(
-                    ImVec2 { image_min.x, screen_y },
-                    ImVec2 { image_max.x, screen_y },
-                    grid_color
-                );
-            }
+        ImDrawList* draw_list = ImGui::GetWindowDrawList();
+        constexpr ImU32 grid_color = IM_COL32(80, 80, 80, 255);
+
+        for (std::size_t x = 0; x <= simulation_.width(); ++x) {
+            const float screen_x = std::floor(image_min.x + static_cast<float>(x) * cell_pixels) + 0.5F;
+
+            draw_list->AddLine(
+                ImVec2 { screen_x, image_min.y },
+                ImVec2 { screen_x, image_max.y },
+                grid_color
+            );
+        }
+
+        for (std::size_t y = 0; y <= simulation_.height(); ++y) {
+            const float screen_y = std::floor(image_min.y + static_cast<float>(y) * cell_pixels) + 0.5F;
+
+            draw_list->AddLine(
+                ImVec2 { image_min.x, screen_y },
+                ImVec2 { image_max.x, screen_y },
+                grid_color
+            );
         }
     }
 

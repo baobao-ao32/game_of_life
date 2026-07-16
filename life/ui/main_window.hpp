@@ -36,9 +36,12 @@ namespace life
         void draw_controller_bar();
         void draw_board_area();
         void draw_board();
+        void draw_board_grid(const ImVec2& image_min, const ImVec2& image_max, float cell_pixels);
         void draw_status();
 
     private:
+        int board_zoom_ = 4;
+
         main_window_state& state_;
         life_simulation& simulation_;
 
