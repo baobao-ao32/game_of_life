@@ -8,6 +8,8 @@
 #include <vector>
 #include <span>
 
+#include "pattern/life_pattern.hpp"
+
 namespace life
 {
     class life_simulation
@@ -30,6 +32,19 @@ namespace life
 
         void toggle_cell(std::size_t x, std::size_t y);
         bool is_alive(std::size_t x, std::size_t y) const;
+
+        [[nodiscard]] life_pattern snapshot() const;
+        [[nodiscard]] life_pattern extract_pattern(
+            std::size_t x,
+            std::size_t y,
+            std::size_t width,
+            std::size_t height) const;
+
+        void replace_map(const life_pattern& pattern);
+        void place_pattern(
+            const life_pattern& pattern,
+            std::size_t destination_x,
+            std::size_t destination_y);
 
         void write_texture_pixels(std::span<std::uint8_t> destination) const;
         
