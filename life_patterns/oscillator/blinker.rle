@@ -1,0 +1,5 @@
+#N Blinker
+#C 周期2の最小オシレータ。
+#C Generated for your Life Game project.
+x = 3, y = 1, rule = B3/S23
+3o!

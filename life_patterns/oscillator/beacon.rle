@@ -1,0 +1,5 @@
+#N Beacon
+#C 周期2のオシレータ。2つのブロックが点滅。
+#C Generated for your Life Game project.
+x = 4, y = 4, rule = B3/S23
+2o$2o$2b2o$2b2o!

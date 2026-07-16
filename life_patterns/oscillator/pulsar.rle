@@ -1,0 +1,6 @@
+#N Pulsar
+#C 周期3の有名な大型オシレータ。
+#C Generated for your Life Game project.
+x = 13, y = 13, rule = B3/S23
+2b3o3b3o$$o4bobo4bo$o4bobo4bo$o4bobo4bo$2b3o3b3o$$2b3o3b3o$o4bobo4bo$o
+4bobo4bo$o4bobo4bo$$2b3o3b3o!

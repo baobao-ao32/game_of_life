@@ -1,0 +1,5 @@
+#N Diehard
+#C 130世代で消滅する有名パターン。
+#C Generated for your Life Game project.
+x = 8, y = 3, rule = B3/S23
+6bo$2o$bo3b3o!

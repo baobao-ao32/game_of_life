@@ -1,0 +1,5 @@
+#N Toad
+#C 周期2のオシレータ。
+#C Generated for your Life Game project.
+x = 4, y = 2, rule = B3/S23
+b3o$3o!

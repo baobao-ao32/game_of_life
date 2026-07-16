@@ -1,0 +1,5 @@
+#N R-pentomino
+#C 小さいのに長く暴れるメトセラ。
+#C Generated for your Life Game project.
+x = 3, y = 3, rule = B3/S23
+b2o$2o$bo!

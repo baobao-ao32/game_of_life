@@ -1,0 +1,5 @@
+#N Glider
+#C 最も有名な宇宙船。斜めに移動。
+#C Generated for your Life Game project.
+x = 3, y = 3, rule = B3/S23
+bo$2bo$3o!

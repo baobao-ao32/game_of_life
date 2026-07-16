@@ -1,0 +1,5 @@
+#N Boat
+#C 代表的な静物。Boat。
+#C Generated for your Life Game project.
+x = 3, y = 3, rule = B3/S23
+2o$obo$bo!

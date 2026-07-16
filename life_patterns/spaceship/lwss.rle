@@ -1,0 +1,5 @@
+#N Lightweight Spaceship (LWSS)
+#C 軽量宇宙船。横方向へ移動。
+#C Generated for your Life Game project.
+x = 5, y = 4, rule = B3/S23
+b4o$o3bo$4bo$o2bo!
