@@ -89,6 +89,7 @@ add_executable(life_game
     life/life_app.cpp
     life/life_app.hpp
 
+    life/pattern/life_pattern.hpp
     life/simulation/life_simulation.cpp
     life/simulation/life_simulation.hpp
 
@@ -100,6 +101,9 @@ add_executable(life_game
 
     life/render/life_board_texture.cpp
     life/render/life_board_texture.hpp
+
+    life/io/rle_codec.cpp
+    life/io/rle_codec.hpp
 )
 
 target_include_directories(life_game
